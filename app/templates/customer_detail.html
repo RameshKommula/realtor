@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ customer.name }}{% endblock %}
+{% block heading %}{{ customer.name }}{% endblock %}
+{% block actions %}
+<form method="post" action="/customers/{{ customer.id }}/send-matches"><button class="btn btn-primary"><i data-lucide="send" class="w-4 h-4"></i> Send matches</button></form>
+<form method="post" action="/customers/{{ customer.id }}/followup"><button class="btn btn-ghost"><i data-lucide="repeat" class="w-4 h-4"></i> Follow up</button></form>
+<form method="post" action="/customers/{{ customer.id }}/feedback"><button class="btn btn-ghost"><i data-lucide="star" class="w-4 h-4"></i> Ask feedback</button></form>
+{% endblock %}
+{% block content %}
+<a href="/customers" class="text-sm text-brand-600">← All customers</a>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-3">
+  <div class="lg:col-span-2 space-y-6">
+    <div class="card p-5">
+      <h2 class="font-semibold mb-3 flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-brand-600"></i> AI-matched listings</h2>
+      {% for m in matches %}
+      <div class="flex items-center justify-between py-2 border-b border-slate-50">
+        <div>
+          <a href="/properties/{{ m.id }}" class="font-medium text-brand-700">{{ m.title }}</a>
+          <div class="text-xs text-slate-500">{{ m.price|money }} · {{ m.city }} · {{ ', '.join(m.match_reasons) }}</div>
+        </div>
+        <span class="badge badge-green">{{ m.match_score }}% match</span>
+      </div>
+      {% else %}<p class="text-sm text-slate-400">No strong matches yet — adjust preferences or add listings.</p>{% endfor %}
+    </div>
+
+    <div class="card p-5">
+      <h2 class="font-semibold mb-3">Conversation history</h2>
+      {% for i in interactions %}
+        <div class="py-2 border-b border-slate-50">
+          <div class="flex items-center gap-2 text-sm">
+            <span class="badge {{ 'badge-blue' if i.direction=='inbound' else 'badge-gray' }}">{{ i.channel }} {{ i.direction }}</span>
+            <span class="text-slate-600">{{ i.subject or '' }}</span>
+            <a href="/interactions/{{ i.id }}" class="text-xs text-brand-600 ml-auto">open</a>
+          </div>
+          {% if i.summary %}<div class="text-xs text-slate-500 mt-1">📝 {{ i.summary|decrypt }}</div>{% endif %}
+        </div>
+      {% else %}<p class="text-sm text-slate-400">No messages yet.</p>{% endfor %}
+    </div>
+  </div>
+
+  <div class="card p-5 h-fit">
+    <h2 class="font-semibold mb-3">Details</h2>
+    <form method="post" action="/customers/{{ customer.id }}/edit" class="space-y-2">
+      <div><label class="label">Name</label><input class="input" name="name" value="{{ customer.name }}"></div>
+      <div><label class="label">Email</label><input class="input" name="email" value="{{ customer.email or '' }}"></div>
+      <div><label class="label">Phone</label><input class="input" name="phone" value="{{ customer.phone or '' }}"></div>
+      <div><label class="label">Status</label><select class="input" name="status">
+        {% for s in ['new','contacted','nurturing','touring','offer','closed','lost'] %}<option {{ 'selected' if customer.status==s }}>{{ s }}</option>{% endfor %}</select></div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="label">Min $</label><input class="input" name="min_price" type="number" value="{{ customer.min_price or '' }}"></div>
+        <div><label class="label">Max $</label><input class="input" name="max_price" type="number" value="{{ customer.max_price or '' }}"></div>
+      </div>
+      <div><label class="label">Min beds</label><input class="input" name="min_bedrooms" type="number" value="{{ customer.min_bedrooms or '' }}"></div>
+      <div><label class="label">City</label><input class="input" name="preferred_city" value="{{ customer.preferred_city or '' }}"></div>
+      <div><label class="label">Type</label><select class="input" name="preferred_type">
+        <option value="">any</option>{% for t in ['house','condo','townhouse'] %}<option {{ 'selected' if customer.preferred_type==t }}>{{ t }}</option>{% endfor %}</select></div>
+      <div><label class="label">Interests</label><input class="input" name="interests" value="{{ customer.interests or '' }}"></div>
+      <div class="flex gap-3 text-sm pt-1">
+        <label class="flex items-center gap-1"><input type="checkbox" name="opt_in_email" {{ 'checked' if customer.opt_in_email }}> Email</label>
+        <label class="flex items-center gap-1"><input type="checkbox" name="opt_in_whatsapp" {{ 'checked' if customer.opt_in_whatsapp }}> WA</label>
+        <label class="flex items-center gap-1"><input type="checkbox" name="opt_in_voice" {{ 'checked' if customer.opt_in_voice }}> Voice</label>
+      </div>
+      <button class="btn btn-primary w-full">Save changes</button>
+    </form>
+    <form method="post" action="/customers/{{ customer.id }}/delete" class="mt-3 pt-3 border-t border-[#f1ecdf]"
+          onsubmit="return confirm('Delete {{ customer.name }}? This permanently removes the customer and cannot be undone.');">
+      <button class="btn btn-danger w-full"><i data-lucide="trash-2" class="w-4 h-4"></i> Delete customer</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Social Media{% endblock %}
+{% block heading %}Social Media Connections{% endblock %}
+{% block content %}
+<p class="text-sm text-slate-500 mb-4">Connect your Facebook page, Instagram, WhatsApp group/channel and more. Then on the <a href="/campaigns" class="text-brand-600">Campaigns</a> page you can broadcast the same listing or open-house post everywhere at once. Tokens are <span class="badge badge-green"><i data-lucide="lock" class="w-3 h-3"></i> encrypted</span>.</p>
+
+<details class="card p-5 mb-6">
+  <summary class="font-semibold flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i> Add social account</summary>
+  <form method="post" action="/social" class="grid md:grid-cols-2 gap-3 mt-4">
+    <div><label class="label">Platform</label>
+      <select class="input" name="platform">{% for v,l in platforms %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+    <div><label class="label">Display name</label><input class="input" name="name" required placeholder="Skyline Realty FB Page"></div>
+    <div><label class="label">Target (page ID / handle / group or channel ID)</label><input class="input" name="target" placeholder="e.g. 1029384756 or @skylinerealty"></div>
+    <div><label class="label">Access token / API key</label><input class="input" type="password" name="access_token" placeholder="enter token"></div>
+    <div><label class="label">Mode</label><select class="input" name="mode"><option value="mock">mock</option><option value="real">real</option></select></div>
+    <div class="md:col-span-2"><button class="btn btn-primary">Save account</button></div>
+  </form>
+</details>
+
+<div class="grid lg:grid-cols-2 gap-6">
+{% for a in accounts %}
+  <div class="card p-5">
+    <div class="flex items-center justify-between">
+      <h2 class="font-semibold flex items-center gap-2"><i data-lucide="share-2" class="w-4 h-4 text-brand-600"></i> {{ a.name }}</h2>
+      <div class="flex items-center gap-1">
+        {% if a.last_status %}<span class="badge {{ 'badge-green' if a.last_status=='ok' else 'badge-red' }}">{{ a.last_status }}</span>{% endif %}
+        <span class="badge badge-blue">{{ a.platform }}</span>
+        <span class="badge {{ 'badge-green' if a.enabled else 'badge-gray' }}">{{ 'on · '+a.mode if a.enabled else 'off' }}</span>
+      </div>
+    </div>
+    <p class="text-xs text-slate-500 mt-1">{{ a.target or '—' }}</p>
+    <div class="flex items-center gap-2 mt-3">
+      <button class="btn btn-ghost" onclick="testSocial({{ a.id }})"><i data-lucide="send" class="w-4 h-4"></i> Test post</button>
+      <a href="#" onclick="event.preventDefault();document.getElementById('edit-{{ a.id }}').open=true" class="btn btn-ghost">Edit</a>
+      <form method="post" action="/social/{{ a.id }}/delete" class="ml-auto" onsubmit="return confirm('Delete?')"><button class="btn btn-danger">Delete</button></form>
+    </div>
+    <div id="result-{{ a.id }}" class="text-sm hidden mt-2"></div>
+    <details id="edit-{{ a.id }}" class="mt-3">
+      <summary class="text-sm text-brand-600 cursor-pointer">Edit</summary>
+      <form method="post" action="/social/{{ a.id }}/edit" class="grid grid-cols-2 gap-2 mt-3">
+        <select class="input" name="platform">{% for v,l in platforms %}<option value="{{ v }}" {{ 'selected' if a.platform==v }}>{{ l }}</option>{% endfor %}</select>
+        <input class="input" name="name" value="{{ a.name }}">
+        <input class="input col-span-2" name="target" value="{{ a.target or '' }}" placeholder="target">
+        <input class="input col-span-2" type="password" name="access_token" placeholder="••• (blank to keep)">
+        <select class="input" name="mode"><option value="mock" {{ 'selected' if a.mode=='mock' }}>mock</option><option value="real" {{ 'selected' if a.mode=='real' }}>real</option></select>
+        <label class="flex items-center gap-1.5 text-sm"><input type="checkbox" name="enabled" {{ 'checked' if a.enabled }}> Enabled</label>
+        <button class="btn btn-primary col-span-2">Save</button>
+      </form>
+    </details>
+  </div>
+{% else %}<p class="text-sm text-slate-400">No social accounts yet. Add one above.</p>{% endfor %}
+</div>
+
+<script>
+async function testSocial(id){
+  const box=document.getElementById('result-'+id);
+  box.className='text-sm mt-2 text-slate-500'; box.classList.remove('hidden'); box.textContent='Posting test…';
+  try{ const res=await fetch('/social/'+id+'/test',{method:'POST'}); const d=await res.json();
+    box.className='text-sm mt-2 px-3 py-2 rounded-lg '+(d.ok?'bg-emerald-50 text-emerald-700':'bg-rose-50 text-rose-700');
+    box.textContent=(d.ok?'✅ ':'❌ ')+d.message;
+  }catch(e){ box.className='text-sm mt-2 text-rose-600'; box.textContent='❌ '+e; }
+}
+lucide.createIcons();
+</script>
+{% endblock %}

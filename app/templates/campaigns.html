@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Campaigns{% endblock %}
+{% block heading %}Bulk Send — Campaigns{% endblock %}
+{% block content %}
+<p class="text-sm text-slate-500 mb-4">Send a listing or message to many customers at once. Pick the message type, channel(s), an optional property, then select recipients.</p>
+
+{% if result %}
+  {% if result.error %}
+  <div class="bg-rose-50 text-rose-700 rounded-lg p-3 mb-4 text-sm">⚠️ {{ result.error }}</div>
+  {% else %}
+  <div class="bg-emerald-50 text-emerald-700 rounded-lg p-3 mb-4 text-sm">
+    ✅ Campaign sent — <b>{{ result.sent }}</b> delivered, {{ result.failed }} failed, {{ result.skipped }} skipped{% if result.social_posted is defined %}; 📣 <b>{{ result.social_posted }}</b> social post(s), {{ result.social_failed }} failed{% endif %}.
+    {% if result.details %}<details class="mt-1"><summary class="cursor-pointer text-xs">details</summary>
+      <ul class="text-xs mt-1 list-disc ml-4">{% for d in result.details %}<li>{{ d }}</li>{% endfor %}</ul></details>{% endif %}
+  </div>
+  {% endif %}
+{% endif %}
+
+<form method="post" action="/campaigns/send">
+<div class="grid lg:grid-cols-3 gap-6">
+  <!-- settings -->
+  <div class="card p-5 h-fit space-y-3">
+    <div>
+      <label class="label">Message type</label>
+      <select class="input" name="purpose">
+        {% for val, lbl in campaign_types %}<option value="{{ val }}">{{ lbl }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="label">Property address</label>
+      <select class="input" name="property_id" id="prop-sel">
+        <option value="">— none —</option>
+        {% for p in properties %}<option value="{{ p.id }}">{{ p.label }} · {{ p.img_count }} photo(s)</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="label">Channels</label>
+      <div class="flex gap-4 text-sm mt-1">
+        <label class="flex items-center gap-1.5"><input type="checkbox" name="channels" value="email" checked> Email</label>
+        <label class="flex items-center gap-1.5"><input type="checkbox" name="channels" value="whatsapp"> WhatsApp</label>
+      </div>
+    </div>
+    <label class="flex items-center gap-2 text-sm bg-slate-50 rounded-lg p-2.5">
+      <input type="checkbox" name="attach_slideshow" id="attach-cb"> Attach property photo slideshow
+    </label>
+    <div id="img-picker" class="hidden bg-slate-50 rounded-lg p-2.5">
+      <div class="label flex items-center justify-between">Select photos for the slider
+        <a href="#" id="img-toggle" class="text-xs text-brand-600 font-normal">all / none</a></div>
+      <div id="img-grid" class="grid grid-cols-3 gap-2"></div>
+    </div>
+    <div>
+      <label class="label">Also post to social <a href="/social" class="text-brand-600 font-normal text-xs">(manage)</a></label>
+      {% if socials %}
+      <div class="space-y-1 mt-1">
+        {% for s in socials %}
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="social_ids" value="{{ s.id }}"> {{ s.name }} <span class="badge badge-blue">{{ s.platform }}</span></label>
+        {% endfor %}
+      </div>
+      {% else %}<p class="text-xs text-slate-400">No social accounts yet — add Facebook/Instagram/WhatsApp on the <a href="/social" class="text-brand-600">Social Media</a> page.</p>{% endif %}
+    </div>
+    <p class="text-xs text-slate-400">Uses your <a href="/templates" class="text-brand-600">templates</a> for the chosen type. Slideshow embeds the selected photos in email/links in WhatsApp, and attaches to social posts.</p>
+    <button class="btn btn-primary w-full"><i data-lucide="send" class="w-4 h-4"></i> Send campaign &amp; post</button>
+  </div>
+
+  <!-- recipients -->
+  <div class="lg:col-span-2 card p-5">
+    <div class="flex items-center justify-between mb-2">
+      <h2 class="font-semibold">Recipients</h2>
+      <label class="text-sm flex items-center gap-1.5"><input type="checkbox" id="selall" onchange="document.querySelectorAll('.rcpt').forEach(c=>c.checked=this.checked)"> Select all</label>
+    </div>
+    <div class="max-h-[60vh] overflow-y-auto">
+      <table class="data">
+        <thead><tr><th></th><th>Name</th><th>Email</th><th>Phone</th><th>Opt-ins</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for c in customers %}
+          <tr>
+            <td><input type="checkbox" class="rcpt" name="customer_ids" value="{{ c.id }}"></td>
+            <td class="font-medium">{{ c.name }}</td>
+            <td class="text-slate-500 text-xs">{{ c.email or '—' }}</td>
+            <td class="text-slate-500 text-xs">{{ c.phone or '—' }}</td>
+            <td class="text-xs">{% if c.opt_in_email %}<span class="badge badge-gray">email</span>{% endif %}{% if c.opt_in_whatsapp %}<span class="badge badge-gray">wa</span>{% endif %}</td>
+            <td><span class="badge badge-blue">{{ c.status }}</span></td>
+          </tr>
+        {% else %}<tr><td colspan="6" class="text-slate-400">No customers.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</form>
+
+<script>
+  const propSel = document.getElementById('prop-sel');
+  const attachCb = document.getElementById('attach-cb');
+  const picker = document.getElementById('img-picker');
+  const grid = document.getElementById('img-grid');
+
+  async function loadImages(){
+    grid.innerHTML = ''; picker.classList.add('hidden');
+    if(!attachCb.checked || !propSel.value) return;
+    picker.classList.remove('hidden');
+    grid.innerHTML = '<p class="text-xs text-slate-400 col-span-3">Loading photos…</p>';
+    try {
+      const res = await fetch('/campaigns/property-images/' + propSel.value);
+      const data = await res.json();
+      if(!data.images.length){
+        grid.innerHTML = '<p class="text-xs text-slate-400 col-span-3">No photos for this property — add some on its property page.</p>';
+        return;
+      }
+      grid.innerHTML = data.images.map(im =>
+        `<label class="relative cursor-pointer block">
+           <input type="checkbox" name="image_ids" value="${im.id}" checked class="img-cb absolute top-1 left-1 w-4 h-4">
+           <img src="${im.url}" class="h-16 w-full object-cover rounded-lg border border-slate-200">
+         </label>`).join('');
+    } catch(e){ grid.innerHTML = '<p class="text-xs text-rose-500 col-span-3">Could not load photos.</p>'; }
+  }
+  propSel.addEventListener('change', loadImages);
+  attachCb.addEventListener('change', loadImages);
+  document.getElementById('img-toggle').addEventListener('click', e=>{
+    e.preventDefault();
+    const boxes = document.querySelectorAll('.img-cb');
+    const anyOff = [...boxes].some(b=>!b.checked);
+    boxes.forEach(b=> b.checked = anyOff);
+  });
+</script>
+{% endblock %}

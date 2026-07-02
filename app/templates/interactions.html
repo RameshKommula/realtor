@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Interactions{% endblock %}
+{% block heading %}Customer Interactions{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-4">
+  <div class="flex gap-2 text-sm">
+    {% for ch in ['', 'email','whatsapp','voice'] %}
+    <a href="/interactions{% if ch %}?channel={{ ch }}{% endif %}"
+       class="px-3 py-1.5 rounded-lg {{ 'bg-brand-600 text-white' if channel==ch else 'bg-white border border-slate-200' }}">
+       {{ ch or 'all' }}</a>
+    {% endfor %}
+  </div>
+  <details class="relative">
+    <summary class="btn btn-ghost list-none"><i data-lucide="inbox" class="w-4 h-4"></i> Simulate inbound</summary>
+    <form method="post" action="/interactions/simulate-inbound" class="card p-4 absolute right-0 mt-2 w-80 z-20 space-y-2">
+      <select class="input" name="channel"><option>email</option><option>whatsapp</option></select>
+      <input class="input" name="from_contact" placeholder="from (email/phone)" required>
+      <textarea class="input" name="text" rows="3" placeholder="Hi, is the Oak Street home still available? Can I tour it?" required></textarea>
+      <p class="text-xs text-slate-400">Only real-estate-related messages get an auto-reply.</p>
+      <button class="btn btn-primary w-full">Receive message</button>
+    </form>
+  </details>
+</div>
+
+<div class="card overflow-hidden">
+  <table class="data">
+    <thead><tr><th>Channel</th><th>Dir</th><th>Who</th><th>Subject</th><th>Status</th><th>Mode</th><th>When</th></tr></thead>
+    <tbody>
+    {% for i in interactions %}
+      <tr onclick="location='/interactions/{{ i.id }}'" class="cursor-pointer">
+        <td><span class="badge badge-gray">{{ i.channel }}</span></td>
+        <td class="text-xs">{{ i.direction }}</td>
+        <td>{{ i.customer_name or i.seller_name or '—' }}</td>
+        <td class="text-slate-600">{{ i.subject or '—' }}</td>
+        <td><span class="badge {{ 'badge-green' if i.status in ['sent','delivered','completed'] else ('badge-red' if i.status in ['failed','ignored'] else 'badge-blue') }}">{{ i.status }}</span></td>
+        <td class="text-xs text-slate-400">{{ i.mode }}</td>
+        <td class="text-xs text-slate-400">{{ i.created_at }}</td>
+      </tr>
+    {% else %}<tr><td colspan="7" class="text-slate-400">No interactions yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

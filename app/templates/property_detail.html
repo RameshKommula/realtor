@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}{{ prop.title }}{% endblock %}
+{% block heading %}{{ prop.title }}{% endblock %}
+{% block actions %}
+<form method="post" action="/properties/{{ prop.id }}/syndicate"><button class="btn btn-ghost"><i data-lucide="upload-cloud" class="w-4 h-4"></i> Syndicate to portals</button></form>
+{% endblock %}
+{% block content %}
+<a href="/properties" class="text-sm text-brand-600">← All listings</a>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-3">
+  <div class="lg:col-span-2 space-y-6">
+    <div class="card p-5">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="badge {{ 'badge-green' if prop.status=='active' else 'badge-gray' }}">{{ prop.status }}</span>
+        <span class="text-2xl font-bold">{{ prop.price|money }}</span>
+      </div>
+      <p class="text-slate-600">{{ prop.address }}, {{ prop.city }}, {{ prop.state }} {{ prop.zip }}</p>
+      <div class="flex gap-6 mt-3 text-sm">
+        <span><b>{{ prop.bedrooms or '—' }}</b> beds</span>
+        <span><b>{{ prop.bathrooms or '—' }}</b> baths</span>
+        <span><b>{{ prop.sqft or '—' }}</b> sqft</span>
+        <span class="capitalize">{{ prop.property_type }}</span>
+      </div>
+      <p class="text-slate-600 mt-3">{{ prop.description }}</p>
+      {% if seller %}<p class="text-sm mt-3 text-slate-500">Seller: <a class="text-brand-600" href="/sellers/{{ seller.id }}">{{ seller.name }}</a></p>{% endif %}
+    </div>
+
+    {% if stats %}
+    <div class="card p-5">
+      <h2 class="font-semibold mb-3 flex items-center gap-2"><i data-lucide="line-chart" class="w-4 h-4 text-emerald-600"></i> Portal performance (monitored)</h2>
+      <table class="data">
+        <thead><tr><th>Portal</th><th>Views</th><th>Saves</th><th>Leads</th></tr></thead>
+        <tbody>{% for s in stats.portals %}
+          <tr><td class="capitalize">{{ s.portal }}</td><td>{{ s.views }}</td><td>{{ s.saves }}</td><td>{{ s.leads }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+      <p class="text-sm text-slate-500 mt-2">Total: {{ stats.total_views }} views · {{ stats.total_leads }} leads</p>
+    </div>
+    {% endif %}
+
+    <div class="card p-5">
+      <h2 class="font-semibold mb-3">Edit</h2>
+      <form method="post" action="/properties/{{ prop.id }}/edit" class="grid grid-cols-3 gap-3">
+        <div class="col-span-3"><label class="label">Title</label><input class="input" name="title" value="{{ prop.title }}"></div>
+        <div><label class="label">Address</label><input class="input" name="address" value="{{ prop.address or '' }}"></div>
+        <div><label class="label">City</label><input class="input" name="city" value="{{ prop.city or '' }}"></div>
+        <div><label class="label">State</label><input class="input" name="state" value="{{ prop.state or '' }}"></div>
+        <div><label class="label">ZIP</label><input class="input" name="zip" value="{{ prop.zip or '' }}"></div>
+        <div><label class="label">Price</label><input class="input" name="price" type="number" value="{{ prop.price or '' }}"></div>
+        <div><label class="label">Type</label><select class="input" name="property_type">
+          {% for t in ['house','condo','townhouse','land'] %}<option {{ 'selected' if prop.property_type==t }}>{{ t }}</option>{% endfor %}</select></div>
+        <div><label class="label">Beds</label><input class="input" name="bedrooms" type="number" value="{{ prop.bedrooms or '' }}"></div>
+        <div><label class="label">Baths</label><input class="input" name="bathrooms" type="number" step="0.5" value="{{ prop.bathrooms or '' }}"></div>
+        <div><label class="label">Sqft</label><input class="input" name="sqft" type="number" value="{{ prop.sqft or '' }}"></div>
+        <div><label class="label">Status</label><select class="input" name="status">
+          {% for t in ['draft','active','pending','sold','withdrawn'] %}<option {{ 'selected' if prop.status==t }}>{{ t }}</option>{% endfor %}</select></div>
+        <input type="hidden" name="seller_id" value="{{ prop.seller_id or '' }}">
+        <div class="col-span-3"><label class="label">Description</label><textarea class="input" name="description" rows="2">{{ prop.description or '' }}</textarea></div>
+        <div class="col-span-3"><button class="btn btn-primary">Save changes</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="space-y-6">
+    <div class="card p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-semibold">Photos & slideshow</h2>
+        {% if images %}<a href="/slideshow/{{ prop.id }}" target="_blank" class="text-xs text-brand-600">Open slideshow ↗</a>{% endif %}
+      </div>
+      {% if images %}
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        {% for im in images %}
+        <div class="relative group">
+          <img src="{{ im.url }}" class="h-20 w-full object-cover rounded-lg">
+          <form method="post" action="/properties/images/{{ im.id }}/delete" class="absolute top-1 right-1">
+            <button class="bg-black/60 text-white text-xs rounded px-1.5 opacity-0 group-hover:opacity-100">✕</button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}<p class="text-sm text-slate-400 mb-3">No photos yet.</p>{% endif %}
+      <form method="post" action="/properties/{{ prop.id }}/pull-photos" class="mb-2">
+        <button class="btn btn-ghost w-full"><i data-lucide="download-cloud" class="w-4 h-4"></i> Pull photos from Zillow (by address)</button>
+      </form>
+      <form method="post" action="/properties/{{ prop.id }}/images" enctype="multipart/form-data" class="space-y-2">
+        <input class="input" type="file" name="file" accept="image/*">
+        <input class="input" name="url" placeholder="…or paste an image URL">
+        <input class="input" name="caption" placeholder="Caption (optional)">
+        <button class="btn btn-ghost w-full"><i data-lucide="image-plus" class="w-4 h-4"></i> Add photo</button>
+      </form>
+    </div>
+
+    <div class="card p-5">
+      <h2 class="font-semibold mb-3">Documents</h2>
+      <form method="post" action="/documents/generate" class="space-y-2">
+        <input type="hidden" name="property_id" value="{{ prop.id }}">
+        <select class="input" name="doc_type"><option value="listing_proposal">Listing proposal</option><option value="sale_proposal">Sale proposal</option></select>
+        <button class="btn btn-ghost w-full"><i data-lucide="file-plus" class="w-4 h-4"></i> Generate proposal</button>
+      </form>
+      <div class="mt-3 space-y-1">{% for d in docs %}
+        <a href="/documents/{{ d.id }}" class="block text-sm text-brand-600">{{ d.title }}</a>
+      {% else %}<p class="text-sm text-slate-400">No documents yet.</p>{% endfor %}</div>
+    </div>
+    <div class="card p-5">
+      <h2 class="font-semibold mb-3">Activity</h2>
+      {% for i in interactions %}
+        <div class="text-sm py-1.5 border-b border-slate-50">
+          <span class="badge badge-gray">{{ i.channel }}</span> {{ i.subject or '' }}
+          <span class="text-xs text-slate-400 block">{{ i.created_at }}</span>
+        </div>
+      {% else %}<p class="text-sm text-slate-400">No activity.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

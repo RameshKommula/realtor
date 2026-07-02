@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Workflows{% endblock %}
+{% block heading %}Workflows{% endblock %}
+{% block actions %}
+<a href="/workflows/new" class="btn btn-primary"><i data-lucide="plus" class="w-4 h-4"></i> New workflow</a>
+{% endblock %}
+{% block content %}
+<p class="text-sm text-slate-500 mb-4">Build automations visually — drag triggers and actions onto a canvas, connect them, and set a schedule. Scheduled workflows run automatically while the app is running.</p>
+<div class="grid md:grid-cols-2 gap-4">
+{% for w in workflows %}
+  <div class="card p-5">
+    <div class="flex items-center justify-between">
+      <a href="/workflows/{{ w.id }}" class="font-semibold text-brand-700 flex items-center gap-2">
+        <i data-lucide="git-branch" class="w-4 h-4"></i> {{ w.name }}</a>
+      <span class="badge {{ 'badge-green' if w.enabled else 'badge-gray' }}">{{ 'enabled' if w.enabled else 'disabled' }}</span>
+    </div>
+    <p class="text-sm text-slate-500 mt-1">{{ w.description or '' }}</p>
+    <div class="flex items-center gap-2 mt-3 text-xs">
+      <span class="badge badge-blue">{{ w.trigger_type }}</span>
+      {% if w.schedule %}<span class="badge badge-gray">⏱ {{ w.schedule }}</span>{% endif %}
+      {% if w.last_run_at %}<span class="text-slate-400">last run {{ w.last_run_at }} ({{ w.last_run_status }})</span>{% endif %}
+    </div>
+    <div class="flex gap-2 mt-3">
+      <form method="post" action="/workflows/{{ w.id }}/run"><button class="btn btn-ghost"><i data-lucide="play" class="w-3.5 h-3.5"></i> Run now</button></form>
+      <form method="post" action="/workflows/{{ w.id }}/toggle"><button class="btn btn-ghost">{{ 'Disable' if w.enabled else 'Enable' }}</button></form>
+      <a href="/workflows/{{ w.id }}" class="btn btn-ghost">Edit</a>
+      <form method="post" action="/workflows/{{ w.id }}/delete" class="ml-auto"><button class="btn btn-danger">Delete</button></form>
+    </div>
+  </div>
+{% else %}<p class="text-sm text-slate-400">No workflows yet. Create your first one.</p>{% endfor %}
+</div>
+{% endblock %}

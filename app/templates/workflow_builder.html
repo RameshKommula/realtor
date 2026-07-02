@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Workflow builder{% endblock %}
+{% block heading %}{{ wf.name if wf else 'New workflow' }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/drawflow@0.0.59/dist/drawflow.min.css" />
+<style>
+  #drawflow { position:relative; width:100%; height:62vh; background:#f8fafc;
+    background-image:radial-gradient(#e2e8f0 1px, transparent 1px); background-size:20px 20px;
+    border:1px solid #e2e8f0; border-radius:12px; }
+  .df-node { background:#fff; border:1px solid #cbd5e1; border-radius:10px; padding:10px 12px;
+    min-width:170px; box-shadow:0 1px 3px rgba(0,0,0,.08); font-size:13px; }
+  .df-node .t { font-weight:600; margin-bottom:2px; }
+  .df-node.trigger { border-left:4px solid #6366f1; }
+  .df-node.action { border-left:4px solid #10b981; }
+  .df-node select, .df-node input { font-size:12px; border:1px solid #cbd5e1; border-radius:6px; padding:3px 6px; width:100%; margin-top:4px; }
+  .palette-item { cursor:grab; user-select:none; }
+</style>
+
+<a href="/workflows" class="text-sm text-brand-600">← All workflows</a>
+<div class="grid grid-cols-12 gap-4 mt-3">
+  <!-- palette -->
+  <div class="col-span-3 card p-3 h-fit">
+    <h3 class="text-xs font-semibold text-slate-400 uppercase mb-2">Triggers</h3>
+    {% for n in palette if n.group=='trigger' %}
+    <div class="palette-item border border-slate-200 rounded-lg px-3 py-2 mb-2 text-sm flex items-center gap-2"
+         draggable="true" data-type="{{ n.type }}">
+      <span class="w-2 h-2 rounded-full bg-brand-500"></span>{{ n.label }}</div>
+    {% endfor %}
+    <h3 class="text-xs font-semibold text-slate-400 uppercase mb-2 mt-3">Actions</h3>
+    {% for n in palette if n.group=='action' %}
+    <div class="palette-item border border-slate-200 rounded-lg px-3 py-2 mb-2 text-sm flex items-center gap-2"
+         draggable="true" data-type="{{ n.type }}">
+      <span class="w-2 h-2 rounded-full bg-emerald-500"></span>{{ n.label }}</div>
+    {% endfor %}
+    <p class="text-xs text-slate-400 mt-2">Drag onto the canvas, then drag from a node's right dot to another node's left dot to connect.</p>
+  </div>
+
+  <!-- canvas + settings -->
+  <div class="col-span-9 space-y-3">
+    <div class="card p-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div class="md:col-span-2"><label class="label">Name</label><input id="wf-name" class="input" value="{{ wf.name if wf else '' }}" placeholder="Nurture new leads"></div>
+      <div><label class="label">Trigger</label>
+        <select id="wf-trigger" class="input">
+          {% for t in ['manual','schedule','open_house_signup','new_lead','inbound_message'] %}
+          <option {{ 'selected' if wf and wf.trigger_type==t }}>{{ t }}</option>{% endfor %}
+        </select></div>
+      <div><label class="label">Schedule</label><input id="wf-schedule" class="input" value="{{ wf.schedule if wf else '' }}" placeholder="every 30m / daily 09:00"></div>
+      <div class="md:col-span-4"><label class="label">Description</label><input id="wf-desc" class="input" value="{{ wf.description if wf else '' }}"></div>
+      <div class="md:col-span-4 flex items-center gap-3">
+        <label class="flex items-center gap-1.5 text-sm"><input type="checkbox" id="wf-enabled" {{ 'checked' if (not wf) or wf.enabled }}> Enabled</label>
+        <button id="wf-save" class="btn btn-primary ml-auto"><i data-lucide="save" class="w-4 h-4"></i> Save workflow</button>
+        <span id="wf-status" class="text-sm text-slate-400"></span>
+      </div>
+    </div>
+    <div id="drawflow"></div>
+    {% if runs %}
+    <div class="card p-4">
+      <h3 class="font-semibold mb-2 text-sm">Recent runs</h3>
+      {% for r in runs %}<details class="text-sm border-b border-slate-50 py-1"><summary>{{ r.created_at }} — <span class="badge badge-green">{{ r.status }}</span></summary><pre class="text-xs text-slate-500 whitespace-pre-wrap mt-1">{{ r.log }}</pre></details>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/drawflow@0.0.59/dist/drawflow.min.js"></script>
+<script>
+window.WF = {
+  id: {{ wf.id if wf else 'null' }},
+  definition: {{ (wf.definition if wf else '') | tojson }}
+};
+</script>
+<script>
+const NODE_DEFS = {
+  trigger_manual:    {cls:'trigger', io:[0,1], title:'Manual'},
+  trigger_schedule:  {cls:'trigger', io:[0,1], title:'Schedule'},
+  trigger_new_lead:  {cls:'trigger', io:[0,1], title:'New lead'},
+  trigger_open_house_signup: {cls:'trigger', io:[0,1], title:'Open-house signup'},
+  trigger_inbound_message:   {cls:'trigger', io:[0,1], title:'Inbound message'},
+  match_send:        {cls:'action', io:[1,1], title:'Match & send listings'},
+  send_email:        {cls:'action', io:[1,1], title:'Send email', purpose:true},
+  send_whatsapp:     {cls:'action', io:[1,1], title:'Send WhatsApp', purpose:true},
+  send_voice:        {cls:'action', io:[1,1], title:'Voice call', purpose:true},
+  request_feedback:  {cls:'action', io:[1,1], title:'Request feedback'},
+  create_task:       {cls:'action', io:[1,1], title:'Create task', task:true},
+  syndicate:         {cls:'action', io:[1,1], title:'Syndicate listings'},
+  wait:              {cls:'action', io:[1,1], title:'Wait', wait:true},
+};
+const PURPOSES = ['property_details','new_listing','open_house_invite','followup','feedback'];
+
+function nodeHtml(type){
+  const d = NODE_DEFS[type];
+  let inner = `<div class="t">${d.title}</div>`;
+  if(d.purpose){ inner += `<select df-purpose>${PURPOSES.map(p=>`<option value="${p}">${p}</option>`).join('')}</select>`; }
+  if(d.task){ inner += `<input df-title placeholder="task title"><input df-detail placeholder="detail">`; }
+  if(d.wait){ inner += `<input df-hours placeholder="hours" type="number">`; }
+  return `<div>${inner}</div>`;
+}
+function nodeData(type){
+  const d = NODE_DEFS[type], data = {};
+  if(d.purpose) data.purpose = 'followup';
+  if(d.task){ data.title=''; data.detail=''; data.category='general'; data.priority='normal'; }
+  if(d.wait) data.hours='1';
+  return data;
+}
+
+const el = document.getElementById('drawflow');
+const editor = new Drawflow(el);
+editor.reroute = true;
+editor.start();
+
+// load existing
+if (window.WF.definition) {
+  try { editor.import(JSON.parse(window.WF.definition)); } catch(e){ console.warn('bad definition', e); }
+}
+
+// palette drag/drop
+let dragType = null;
+document.querySelectorAll('.palette-item').forEach(p=>{
+  p.addEventListener('dragstart', e=>{ dragType = p.dataset.type; });
+});
+el.addEventListener('dragover', e=> e.preventDefault());
+el.addEventListener('drop', e=>{
+  e.preventDefault();
+  if(!dragType) return;
+  const d = NODE_DEFS[dragType];
+  const rect = el.getBoundingClientRect();
+  const zoom = editor.zoom;
+  const x = (e.clientX - rect.left)/zoom - editor.canvas_x/zoom;
+  const y = (e.clientY - rect.top)/zoom - editor.canvas_y/zoom;
+  editor.addNode(dragType, d.io[0], d.io[1], x, y, dragType+' '+d.cls, nodeData(dragType), nodeHtml(dragType));
+  dragType = null;
+});
+
+// save
+document.getElementById('wf-save').addEventListener('click', async ()=>{
+  const payload = {
+    id: window.WF.id,
+    name: document.getElementById('wf-name').value || 'Untitled workflow',
+    description: document.getElementById('wf-desc').value,
+    trigger_type: document.getElementById('wf-trigger').value,
+    schedule: document.getElementById('wf-schedule').value,
+    enabled: document.getElementById('wf-enabled').checked,
+    definition: JSON.stringify(editor.export()),
+  };
+  const status = document.getElementById('wf-status');
+  status.textContent = 'Saving…';
+  const res = await fetch('/workflows/save', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+  const data = await res.json();
+  if(data.ok){ window.WF.id = data.id; status.textContent = 'Saved ✓';
+    if(!location.pathname.includes('/workflows/'+data.id)) history.replaceState({}, '', '/workflows/'+data.id); }
+  else status.textContent = 'Error saving';
+});
+lucide.createIcons();
+</script>
+{% endblock %}

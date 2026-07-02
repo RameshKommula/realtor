@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Documents{% endblock %}
+{% block heading %}Document Library{% endblock %}
+{% block content %}
+<div class="grid md:grid-cols-2 gap-6 mb-6">
+  <div class="card p-5">
+    <h2 class="font-semibold mb-3 flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-brand-600"></i> Generate proposal</h2>
+    <form method="post" action="/documents/generate" class="grid grid-cols-3 gap-2">
+      <select class="input" name="doc_type"><option value="listing_proposal">Listing proposal</option><option value="sale_proposal">Sale proposal</option></select>
+      <select class="input" name="property_id"><option value="">property…</option>{% for p in props %}<option value="{{ p.id }}">{{ p.title }}</option>{% endfor %}</select>
+      <select class="input" name="customer_id"><option value="">customer…</option>{% for c in customers %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select>
+      <div class="col-span-3"><button class="btn btn-primary">Generate from template</button></div>
+    </form>
+  </div>
+  <div class="card p-5">
+    <h2 class="font-semibold mb-3"><i data-lucide="file-plus" class="w-4 h-4 inline"></i> New blank document</h2>
+    <form method="post" action="/documents" class="space-y-2">
+      <input class="input" name="title" placeholder="Title" required>
+      <select class="input" name="doc_type"><option>note</option><option>listing_proposal</option><option>sale_proposal</option></select>
+      <button class="btn btn-ghost">Create</button>
+    </form>
+  </div>
+</div>
+
+<div class="card overflow-hidden">
+  <table class="data">
+    <thead><tr><th>Title</th><th>Type</th><th>Linked</th><th>Created</th><th></th></tr></thead>
+    <tbody>
+    {% for d in docs %}
+      <tr>
+        <td class="font-medium"><a href="/documents/{{ d.id }}" class="text-brand-700">{{ d.title }}</a></td>
+        <td><span class="badge badge-gray">{{ d.doc_type }}</span></td>
+        <td class="text-slate-500 text-xs">{% if d.property_id %}property #{{ d.property_id }}{% endif %} {% if d.customer_id %}customer #{{ d.customer_id }}{% endif %}</td>
+        <td class="text-xs text-slate-400">{{ d.created_at }}</td>
+        <td>{% if d.external_url %}<a href="{{ d.external_url }}" class="text-xs text-brand-600">external ↗</a>{% endif %}</td>
+      </tr>
+    {% else %}<tr><td colspan="5" class="text-slate-400">No documents yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

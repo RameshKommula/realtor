@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Sellers{% endblock %}
+{% block heading %}Sellers{% endblock %}
+{% block content %}
+<details class="card p-5 mb-6">
+  <summary class="font-semibold flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i> Add seller</summary>
+  <form method="post" action="/sellers" class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+    <div><label class="label">Name</label><input class="input" name="name" required></div>
+    <div><label class="label">Email</label><input class="input" name="email"></div>
+    <div><label class="label">Phone</label><input class="input" name="phone"></div>
+    <div><label class="label">Status</label><select class="input" name="status"><option>prospect</option><option>signed</option><option>active</option><option>closed</option></select></div>
+    <div class="md:col-span-4"><label class="label">Notes</label><input class="input" name="notes"></div>
+    <div class="md:col-span-4"><button class="btn btn-primary">Save seller</button></div>
+  </form>
+</details>
+<div class="card overflow-hidden">
+  <table class="data">
+    <thead><tr><th>Name</th><th>Contact</th><th>Status</th><th>Listings</th></tr></thead>
+    <tbody>
+    {% for s in sellers %}
+      <tr onclick="location='/sellers/{{ s.id }}'" class="cursor-pointer">
+        <td class="font-medium">{{ s.name }}</td>
+        <td class="text-slate-500">{{ s.email or '' }} {{ s.phone or '' }}</td>
+        <td><span class="badge badge-blue">{{ s.status }}</span></td>
+        <td>{{ s.property_count }}</td>
+      </tr>
+    {% else %}<tr><td colspan="4" class="text-slate-400">No sellers yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

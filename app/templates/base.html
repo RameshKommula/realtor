@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Real Estate Assistant{% endblock %} · {{ agency_name }}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans:['Outfit','system-ui','sans-serif'], display:['Fraunces','Georgia','serif'] },
+      colors: {
+        ink:'#1b1a16', cream:'#f7f3ea',
+        brand: { 50:'#ecf6f1',100:'#d7ece2',200:'#a7dcc4',500:'#1b6b50',600:'#155943',700:'#0c3b2c' },
+        gold:  { 400:'#cda64f',500:'#b98b2e',600:'#a0751f' } } } } }
+  </script>
+</head>
+<body class="text-ink">
+<div class="grain"></div>
+<div class="flex min-h-screen">
+  <!-- Sidebar -->
+  <aside class="w-64 fixed h-full flex flex-col sidebar">
+    <div class="px-6 pt-7 pb-5">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gold-500/20 ring-1 ring-gold-400/30 text-gold-400">
+          <i data-lucide="building-2" class="w-[18px] h-[18px]"></i></span>
+        <div>
+          <div class="font-display text-[19px] font-600 text-cream leading-none tracking-tight">EstateAI</div>
+          <div class="text-[11px] text-cream/45 mt-1 tracking-wide uppercase">{{ agency_name }}</div>
+        </div>
+      </div>
+    </div>
+    <nav class="flex-1 overflow-y-auto px-3 space-y-0.5 pb-4 nav-scroll">
+      {% for href, label, icon in nav %}
+      {% set active = path == href or (href != '/' and path.startswith(href)) %}
+      <a href="{{ href }}"
+         class="navlink group flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] transition-all
+                {% if active %}active text-cream font-500{% else %}text-cream/60 hover:text-cream font-400{% endif %}">
+        <i data-lucide="{{ icon }}" class="w-[17px] h-[17px] {% if active %}text-gold-400{% else %}text-cream/45 group-hover:text-cream/80{% endif %}"></i>
+        {{ label }}
+      </a>
+      {% endfor %}
+    </nav>
+    <div class="px-5 py-4 mx-3 mb-3 rounded-2xl bg-white/[0.04] ring-1 ring-white/5 text-xs">
+      <div class="flex items-center gap-2 {% if ai_available %}text-emerald-300{% else %}text-cream/55{% endif %}">
+        <span class="relative flex h-2 w-2">
+          {% if ai_available %}<span class="animate-ping absolute h-2 w-2 rounded-full bg-emerald-400/60"></span>{% endif %}
+          <span class="relative rounded-full h-2 w-2 {% if ai_available %}bg-emerald-400{% else %}bg-cream/40{% endif %}"></span>
+        </span>
+        AI · {{ 'connected' if ai_available else 'template mode' }}
+      </div>
+      <div class="text-cream/75 mt-2.5 flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-gold-500/20 text-gold-400 font-display font-600">{{ agent_name[:1] }}</span>
+        <span class="font-500">{{ agent_name }}</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="flex-1 ml-64">
+    <header class="topbar px-9 py-5 flex items-center justify-between sticky top-0 z-10">
+      <h1 class="font-display text-[28px] font-600 text-ink tracking-[-0.01em] leading-none">{% block heading %}{% endblock %}</h1>
+      <div class="flex items-center gap-2.5">
+        {% block actions %}{% endblock %}
+        <a href="/assistant" class="btn-primary"><i data-lucide="sparkles" class="w-4 h-4"></i> Ask / Assign</a>
+      </div>
+    </header>
+    <div class="px-9 py-8 max-w-7xl reveal">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+<script>lucide.createIcons();</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

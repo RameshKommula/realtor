@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.title }}{% endblock %}
+{% block heading %}{{ doc.title }}{% endblock %}
+{% block content %}
+<a href="/documents" class="text-sm text-brand-600">← Document library</a>
+<div class="card p-6 mt-3 max-w-3xl">
+  <form method="post" action="/documents/{{ doc.id }}/edit" class="space-y-3">
+    <input class="input font-semibold text-lg" name="title" value="{{ doc.title }}">
+    <textarea class="input font-mono text-sm" name="body" rows="22">{{ doc.body or '' }}</textarea>
+    <div class="flex gap-2">
+      <button class="btn btn-primary"><i data-lucide="save" class="w-4 h-4"></i> Save</button>
+      {% if doc.external_url %}<a href="{{ doc.external_url }}" class="btn btn-ghost">Open external ↗</a>{% endif %}
+      <button formaction="/documents/{{ doc.id }}/delete" class="btn btn-danger ml-auto">Delete</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

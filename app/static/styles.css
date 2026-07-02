@@ -1,0 +1,125 @@
+/* ===========================================================================
+   EstateAI — "Editorial Luxury Real Estate"
+   Warm ivory canvas · deep emerald · brass gold · Fraunces + Outfit
+   =========================================================================== */
+:root{
+  --cream:#f7f3ea;          --cream-2:#fdfbf6;
+  --ink:#1b1a16;            --ink-soft:#5b574d;     --ink-faint:#8c8678;
+  --emerald-900:#0c3b2c;    --emerald-800:#103f30;  --emerald-700:#155943;  --emerald-600:#1b6b50;
+  --gold:#b98b2e;           --gold-soft:#cda64f;
+  --line:#ece5d6;           --line-soft:#f1ecdf;
+  --card:#ffffff;
+  --shadow-sm:0 1px 2px rgba(38,32,18,.05);
+  --shadow:0 2px 6px rgba(38,32,18,.05), 0 18px 40px -22px rgba(28,40,30,.30);
+  --shadow-lg:0 30px 60px -28px rgba(20,50,38,.40);
+}
+
+*{ -webkit-font-smoothing:antialiased; }
+body{
+  font-family:'Outfit',system-ui,sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(1100px 520px at 100% -8%, #eef3ee 0%, transparent 60%),
+    radial-gradient(820px 480px at -8% 4%, #f3efe2 0%, transparent 55%),
+    var(--cream);
+  background-attachment:fixed;
+  min-height:100vh; letter-spacing:.005em;
+}
+.font-display{ font-family:'Fraunces','Georgia',serif; }
+.font-500{font-weight:500} .font-600{font-weight:600} .font-400{font-weight:400}
+
+/* Subtle film-grain texture for depth (very faint) */
+.grain{ position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+main, aside{ position:relative; z-index:1; }
+
+/* ---- Sidebar ---- */
+.sidebar{
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(205,166,79,.10) 0%, transparent 45%),
+    linear-gradient(185deg, var(--emerald-900) 0%, #0e4131 55%, #0b3528 100%);
+  box-shadow:1px 0 0 rgba(255,255,255,.04), 20px 0 50px -30px rgba(12,59,44,.6);
+}
+.nav-scroll::-webkit-scrollbar{ width:0; }
+.navlink{ position:relative; }
+.navlink.active{ background:rgba(255,255,255,.07); box-shadow:inset 0 0 0 1px rgba(255,255,255,.05); }
+.navlink.active::before{
+  content:""; position:absolute; left:-2px; top:50%; transform:translateY(-50%);
+  width:3px; height:18px; border-radius:9px; background:linear-gradient(var(--gold-soft),var(--gold)); }
+
+/* ---- Topbar ---- */
+.topbar{
+  background:rgba(247,243,234,.78);
+  backdrop-filter:saturate(140%) blur(10px);
+  border-bottom:1px solid var(--line);
+}
+
+/* ---- Page reveal ---- */
+.reveal{ animation:rise .5s cubic-bezier(.22,.9,.3,1) both; }
+@keyframes rise{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
+
+/* ---- Cards ---- */
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:20px;
+  box-shadow:var(--shadow-sm), var(--shadow);
+  transition:transform .25s cubic-bezier(.22,.9,.3,1), box-shadow .25s, border-color .25s;
+}
+.card:hover{ box-shadow:var(--shadow-sm), var(--shadow-lg); border-color:#e4dcc9; transform:translateY(-2px); }
+
+/* ---- Badges ---- */
+.badge{ display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:9999px;
+  font-size:11px; font-weight:600; line-height:1.2; letter-spacing:.01em; }
+.badge-green{ background:#e7f3ec; color:#15613f; }
+.badge-blue { background:#eaf0fb; color:#2f4f8a; }
+.badge-amber{ background:#faf0d8; color:#946514; }
+.badge-gray { background:#f1ede2; color:#6f6a5c; }
+.badge-red  { background:#fbeae6; color:#a23b27; }
+
+/* ---- Buttons ---- */
+.btn, .btn-primary, .btn-ghost, .btn-danger{
+  display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:600;
+  padding:9px 16px; border-radius:12px; cursor:pointer; border:none; transition:.2s;
+  text-decoration:none; line-height:1; white-space:nowrap;
+}
+.btn-primary{ background:linear-gradient(170deg,var(--emerald-600),var(--emerald-800)); color:#fbf8f1;
+  box-shadow:0 8px 20px -8px rgba(12,59,44,.55), inset 0 1px 0 rgba(255,255,255,.08); }
+.btn-primary:hover{ filter:brightness(1.08); transform:translateY(-1px);
+  box-shadow:0 12px 26px -8px rgba(12,59,44,.6); }
+.btn-ghost{ background:#fff; color:var(--emerald-700); border:1px solid var(--line); }
+.btn-ghost:hover{ background:#fbfaf5; border-color:#e0d8c4; color:var(--emerald-800); }
+.btn-danger{ background:#fbeae6; color:#a23b27; border:1px solid #f3d9d1; }
+.btn-danger:hover{ background:#f6ddd6; }
+.btn{ background:#f1ede2; color:#56524a; }
+.btn:hover{ background:#e9e3d4; }
+/* gold accent button (use class btn-gold) */
+.btn-gold{ background:linear-gradient(170deg,var(--gold-soft),var(--gold)); color:#2a2208;
+  display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:700;
+  padding:9px 16px; border-radius:12px; border:none; cursor:pointer; }
+
+/* ---- Forms ---- */
+input,select,textarea{ font-size:14px; font-family:inherit; }
+.input{ width:100%; border:1px solid var(--line); border-radius:12px; padding:10px 13px;
+  background:#fff; outline:none; transition:.18s; color:var(--ink); }
+.input:focus{ border-color:var(--emerald-600); box-shadow:0 0 0 4px rgba(27,107,80,.12); }
+.input::placeholder{ color:#a8a392; }
+.label{ font-size:11px; font-weight:600; color:var(--ink-faint); margin-bottom:6px; display:block;
+  text-transform:uppercase; letter-spacing:.06em; }
+
+/* ---- Tables ---- */
+table.data{ width:100%; border-collapse:collapse; }
+table.data th{ text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.08em;
+  color:var(--ink-faint); font-weight:700; padding:12px 16px; border-bottom:1px solid var(--line); }
+table.data td{ padding:14px 16px; border-bottom:1px solid var(--line-soft); font-size:14px; color:#403c34; }
+table.data tbody tr{ transition:background .14s; }
+table.data tr:hover td{ background:#fbf9f3; }
+
+/* ---- Misc ---- */
+a{ text-decoration:none; }
+.text-brand-600,.text-brand-700{ color:var(--emerald-600)!important; }
+details>summary{ cursor:pointer; }
+details>summary::-webkit-details-marker{ display:none; }
+::-webkit-scrollbar{ width:10px; height:10px; }
+::-webkit-scrollbar-thumb{ background:#e2dccd; border-radius:9px; border:2px solid var(--cream); }
+::-webkit-scrollbar-thumb:hover{ background:#d3cbb6; }

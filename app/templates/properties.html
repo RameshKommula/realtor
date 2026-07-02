@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Listings{% endblock %}
+{% block heading %}Listings{% endblock %}
+{% block content %}
+
+{% macro strip(title, icon, color, rows) %}
+<div class="mb-5">
+  <h2 class="font-semibold text-sm mb-2 flex items-center gap-2"><i data-lucide="{{ icon }}" class="w-4 h-4 {{ color }}"></i> {{ title }}</h2>
+  <div class="flex gap-3 overflow-x-auto pb-2">
+    {% for p in rows %}
+    <a href="/properties/{{ p.id }}" class="card min-w-[180px] w-[180px] overflow-hidden hover:shadow-md transition">
+      <div class="h-24 bg-slate-100 flex items-center justify-center">
+        {% if p.thumb %}<img src="{{ p.thumb }}" class="h-full w-full object-cover">
+        {% else %}<i data-lucide="image" class="w-6 h-6 text-slate-300"></i>{% endif %}
+      </div>
+      <div class="p-2">
+        <div class="text-sm font-medium truncate">{{ p.title }}</div>
+        <div class="text-xs text-slate-500">{{ p.price|money }} · {{ p.city }}</div>
+        <span class="badge {{ 'badge-green' if p.status=='active' else ('badge-blue' if p.status=='sold' else 'badge-amber') }} mt-1">{{ p.status }}</span>
+      </div>
+    </a>
+    {% else %}<p class="text-sm text-slate-400">None yet.</p>{% endfor %}
+  </div>
+</div>
+{% endmacro %}
+
+{% if latest %}{{ strip('Latest listings', 'sparkles', 'text-emerald-600', latest) }}{% endif %}
+{% if sold %}{{ strip('Recently sold', 'badge-check', 'text-blue-600', sold) }}{% endif %}
+
+<details class="card p-5 mb-6">
+  <summary class="font-semibold flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i> Add a listing</summary>
+  <form method="post" action="/properties" class="grid grid-cols-2 md:grid-cols-3 gap-3 mt-4">
+    <div class="col-span-2 md:col-span-3"><label class="label">Title</label><input class="input" name="title" required placeholder="Sunlit 3BR Craftsman"></div>
+    <div><label class="label">Address</label><input class="input" name="address"></div>
+    <div><label class="label">City</label><input class="input" name="city"></div>
+    <div><label class="label">State</label><input class="input" name="state"></div>
+    <div><label class="label">ZIP</label><input class="input" name="zip"></div>
+    <div><label class="label">Price ($)</label><input class="input" name="price" type="number"></div>
+    <div><label class="label">Type</label>
+      <select class="input" name="property_type"><option>house</option><option>condo</option><option>townhouse</option><option>land</option></select></div>
+    <div><label class="label">Beds</label><input class="input" name="bedrooms" type="number"></div>
+    <div><label class="label">Baths</label><input class="input" name="bathrooms" type="number" step="0.5"></div>
+    <div><label class="label">Sqft</label><input class="input" name="sqft" type="number"></div>
+    <div><label class="label">Status</label>
+      <select class="input" name="status"><option>draft</option><option>active</option><option>pending</option><option>sold</option></select></div>
+    <div><label class="label">Seller</label>
+      <select class="input" name="seller_id"><option value="">—</option>{% for s in sellers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+    <div class="col-span-2 md:col-span-3"><label class="label">Description</label><textarea class="input" name="description" rows="2"></textarea></div>
+    <div class="col-span-2 md:col-span-3"><button class="btn btn-primary">Save listing</button></div>
+  </form>
+</details>
+
+<div class="card overflow-hidden">
+  <table class="data">
+    <thead><tr><th>Property</th><th>Location</th><th>Price</th><th>Beds/Baths</th><th>Status</th><th>Portals</th></tr></thead>
+    <tbody>
+    {% for p in properties %}
+      <tr onclick="location='/properties/{{ p.id }}'" class="cursor-pointer">
+        <td class="font-medium">{{ p.title }}</td>
+        <td class="text-slate-500">{{ p.city }}{% if p.state %}, {{ p.state }}{% endif %}</td>
+        <td>{{ p.price|money }}</td>
+        <td>{{ p.bedrooms or '—' }} / {{ p.bathrooms or '—' }}</td>
+        <td><span class="badge {{ 'badge-green' if p.status=='active' else ('badge-amber' if p.status=='pending' else 'badge-gray') }}">{{ p.status }}</span></td>
+        <td class="text-xs text-slate-500">{{ p.listed_on or '—' }}</td>
+      </tr>
+    {% else %}<tr><td colspan="6" class="text-slate-400">No listings yet — add one above.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

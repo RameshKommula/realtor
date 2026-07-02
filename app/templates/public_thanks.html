@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thank you!</title><script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-indigo-600 to-purple-700 min-h-screen flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-8 text-center">
+    <div class="text-5xl mb-3">✅</div>
+    <h1 class="text-2xl font-bold text-slate-800">Thanks, {{ name }}!</h1>
+    {% if result.ok %}
+      <p class="text-slate-600 mt-2">We've just sent you the details for
+        {% if prop %}<b>{{ prop.title }}</b>{% else %}this home{% endif %}
+        {% if result.matches %}plus <b>{{ result.matches }}</b> similar listing(s){% endif %} —
+        check your inbox{% if result.sent %} 📬{% endif %}.</p>
+    {% else %}
+      <p class="text-slate-600 mt-2">You're signed in. Your agent will follow up shortly.</p>
+    {% endif %}
+    <p class="text-sm text-slate-400 mt-4">Feel free to keep exploring the open house.</p>
+  </div>
+</body></html>

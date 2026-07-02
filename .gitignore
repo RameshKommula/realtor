@@ -1,0 +1,29 @@
+# --- Secrets / credentials (NEVER commit) ---
+.env
+.env.*
+!.env.example
+data/
+*.db
+*.sqlite
+*.sqlite3
+.enc_key
+*.pem
+*.key
+service_account*.json
+credentials*.json
+
+# --- Python ---
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+
+# --- Editor / OS / local tooling ---
+.DS_Store
+.claude/settings.local.json
+.idea/
+.vscode/

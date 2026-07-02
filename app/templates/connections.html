@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Connections{% endblock %}
+{% block heading %}Custom Connections{% endblock %}
+{% block content %}
+<p class="text-sm text-slate-500 mb-4">Connect <b>any</b> website or API yourself — give it a base URL and (optionally) auth. Credentials are <span class="badge badge-green"><i data-lucide="lock" class="w-3 h-3"></i> encrypted</span>. Use <b>Test connection</b> to confirm it reaches the service.</p>
+
+{% set field_macro = true %}
+{% macro conn_fields(c=None) %}
+  <div class="grid md:grid-cols-2 gap-3">
+    <div><label class="label">Name *</label><input class="input" name="name" required value="{{ c.name if c else '' }}" placeholder="e.g. Redfin API"></div>
+    <div><label class="label">HTTP method</label>
+      <select class="input" name="http_method">{% for m in ['GET','POST','PUT','DELETE'] %}<option {{ 'selected' if c and c.http_method==m }}>{{ m }}</option>{% endfor %}</select></div>
+    <div class="md:col-span-2"><label class="label">Base URL *</label><input class="input" name="base_url" required value="{{ c.base_url if c else '' }}" placeholder="https://api.example.com"></div>
+    <div class="md:col-span-2"><label class="label">Description</label><input class="input" name="description" value="{{ c.description if c else '' }}" placeholder="What this connection is for"></div>
+    <div><label class="label">Auth type</label>
+      <select class="input" name="auth_type">
+        {% for val, lbl in auth_types %}<option value="{{ val }}" {{ 'selected' if c and c.auth_type==val }}>{{ lbl }}</option>{% endfor %}
+      </select></div>
+    <div><label class="label">Key/Header name or Username</label><input class="input" name="auth_key_name" value="{{ c.auth_key_name if c else '' }}" placeholder="X-API-Key / username"></div>
+    <div><label class="label">Secret (key / token / password)</label>
+      <input class="input" type="password" name="auth_secret" placeholder="{{ '•••••• (leave blank to keep)' if c and c.auth_secret else 'enter secret' }}"></div>
+    <div><label class="label">Test path</label><input class="input" name="test_path" value="{{ c.test_path if c else '' }}" placeholder="/v1/ping"></div>
+    <div class="md:col-span-2"><label class="label">Extra headers (JSON, optional)</label><input class="input" name="extra_headers" value="{{ c.extra_headers if c else '' }}" placeholder='{"Accept":"application/json"}'></div>
+  </div>
+{% endmacro %}
+
+<details class="card p-5 mb-6">
+  <summary class="font-semibold flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i> Add a connection</summary>
+  <form method="post" action="/connections" class="mt-4 space-y-3">
+    {{ conn_fields() }}
+    <button class="btn btn-primary">Save connection</button>
+  </form>
+</details>
+
+<div class="grid lg:grid-cols-2 gap-6">
+{% for c in connections %}
+  <div class="card p-5" id="conn-{{ c.id }}">
+    <div class="flex items-center justify-between">
+      <h2 class="font-semibold flex items-center gap-2"><i data-lucide="plug" class="w-4 h-4 text-brand-600"></i> {{ c.name }}</h2>
+      <div class="flex items-center gap-1">
+        {% if c.last_test_status %}<span class="badge {{ 'badge-green' if c.last_test_status=='ok' else 'badge-red' }}">{{ c.last_test_status }}</span>{% endif %}
+        <span class="badge {{ 'badge-green' if c.enabled else 'badge-gray' }}">{{ 'on' if c.enabled else 'off' }}</span>
+      </div>
+    </div>
+    <p class="text-xs text-slate-500 mt-1">{{ c.http_method }} {{ c.base_url }}{{ c.test_path or '' }}</p>
+    {% if c.description %}<p class="text-sm text-slate-600 mt-1">{{ c.description }}</p>{% endif %}
+    <p class="text-xs text-slate-400 mt-1">Auth: {{ c.auth_type }}{% if c.last_tested_at %} · last tested {{ c.last_tested_at }}{% endif %}</p>
+
+    <div class="flex items-center gap-2 mt-3">
+      <button class="btn btn-ghost" onclick="testConn({{ c.id }})"><i data-lucide="plug-zap" class="w-4 h-4"></i> Test connection</button>
+      <a href="#" onclick="event.preventDefault();document.getElementById('edit-{{ c.id }}').open=true" class="btn btn-ghost">Edit</a>
+      <form method="post" action="/connections/{{ c.id }}/delete" class="ml-auto" onsubmit="return confirm('Delete this connection?')"><button class="btn btn-danger">Delete</button></form>
+    </div>
+    <div id="result-{{ c.id }}" class="text-sm hidden mt-2"></div>
+
+    <details id="edit-{{ c.id }}" class="mt-3">
+      <summary class="text-sm text-brand-600 cursor-pointer">Edit details</summary>
+      <form method="post" action="/connections/{{ c.id }}/edit" class="mt-3 space-y-3">
+        {{ conn_fields(c) }}
+        <label class="flex items-center gap-1.5 text-sm"><input type="checkbox" name="enabled" {{ 'checked' if c.enabled }}> Enabled</label>
+        <button class="btn btn-primary">Save changes</button>
+      </form>
+    </details>
+  </div>
+{% else %}
+  <p class="text-sm text-slate-400">No custom connections yet. Add one above.</p>
+{% endfor %}
+</div>
+
+<script>
+async function testConn(id){
+  const box = document.getElementById('result-'+id);
+  box.className = 'text-sm mt-2 text-slate-500'; box.classList.remove('hidden');
+  box.textContent = 'Testing…';
+  try {
+    const res = await fetch('/connections/'+id+'/test', {method:'POST'});
+    const data = await res.json();
+    box.className = 'text-sm mt-2 px-3 py-2 rounded-lg ' + (data.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700');
+    box.textContent = (data.ok ? '✅ ' : '❌ ') + data.message;
+  } catch(e){ box.className='text-sm mt-2 text-rose-600'; box.textContent='❌ '+e; }
+}
+lucide.createIcons();
+</script>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Open Houses{% endblock %}
+{% block heading %}Open Houses{% endblock %}
+{% block content %}
+<details class="card p-5 mb-6">
+  <summary class="font-semibold flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i> Schedule open house</summary>
+  {% if properties %}
+  <form method="post" action="/openhouse" class="grid grid-cols-3 gap-3 mt-4">
+    <div><label class="label">Property *</label><select class="input" name="property_id" required>{% for p in properties %}<option value="{{ p.id }}">{{ p.title }}</option>{% endfor %}</select></div>
+    <div><label class="label">Title <span class="text-slate-400 font-normal">(optional)</span></label><input class="input" name="title" placeholder="Auto: Open House — <property>"></div>
+    <div><label class="label">When <span class="text-slate-400 font-normal">(optional)</span></label><input class="input" name="scheduled_for" placeholder="2026-06-28 13:00"></div>
+    <div class="col-span-3"><button class="btn btn-primary">Create + generate sign-in form</button></div>
+  </form>
+  {% else %}
+  <p class="text-sm text-slate-500 mt-4">Add a listing first on the <a href="/properties" class="text-brand-600">Listings</a> page, then schedule an open house for it.</p>
+  {% endif %}
+</details>
+
+<div class="grid md:grid-cols-2 gap-4">
+{% for oh in open_houses %}
+  <div class="card p-5">
+    <div class="flex items-center justify-between">
+      <a href="/openhouse/{{ oh.id }}" class="font-semibold text-brand-700">{{ oh.title or oh.property_title }}</a>
+      <span class="badge badge-blue">{{ oh.signups }} sign-ins</span>
+    </div>
+    <p class="text-sm text-slate-500 mt-1">{{ oh.property_address }} · {{ oh.scheduled_for or 'TBD' }}</p>
+    <div class="mt-3 bg-slate-50 rounded-lg p-2 flex items-center gap-2">
+      <i data-lucide="qr-code" class="w-4 h-4 text-slate-400"></i>
+      <input class="text-xs bg-transparent flex-1 outline-none" readonly
+             value="{{ base_url }}/oh/{{ oh.public_token }}">
+      <a href="/oh/{{ oh.public_token }}" target="_blank" class="text-xs text-brand-600">open</a>
+    </div>
+    <p class="text-xs text-slate-400 mt-1">Share this public sign-in link (or QR) at the open house.</p>
+  </div>
+{% else %}<p class="text-sm text-slate-400">No open houses scheduled.</p>{% endfor %}
+</div>
+{% endblock %}

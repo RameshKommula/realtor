@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Customers{% endblock %}
+{% block heading %}Customers & Leads{% endblock %}
+{% block content %}
+{% if flash %}
+<div class="bg-emerald-50 text-emerald-700 rounded-lg p-3 mb-4 text-sm">
+  ✅ Imported {{ flash.imported }} customer(s){% if flash.skipped %}, skipped {{ flash.skipped }} duplicate(s){% endif %}.
+</div>
+{% endif %}
+
+<details class="card p-5 mb-6">
+  <summary class="font-semibold flex items-center gap-2"><i data-lucide="upload" class="w-4 h-4"></i> Import customers (CSV / Excel / phone contacts)</summary>
+  <form method="post" action="/customers/import" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-end gap-3">
+    <div class="flex-1 min-w-[260px]">
+      <label class="label">File</label>
+      <input class="input" type="file" name="file" accept=".csv,.xlsx,.vcf" required>
+    </div>
+    <button class="btn btn-primary"><i data-lucide="upload" class="w-4 h-4"></i> Import</button>
+    <p class="text-xs text-slate-400 w-full">
+      Accepts <b>.csv</b>, <b>.xlsx</b>, or <b>.vcf</b> (phone address book / Google &amp; Apple contacts export).
+      Columns are auto-detected (name or first/last, email, phone/mobile, city, budget, interests). Duplicates by email/phone are skipped.
+    </p>
+  </form>
+</details>
+
+<details class="card p-5 mb-6">
+  <summary class="font-semibold flex items-center gap-2"><i data-lucide="user-plus" class="w-4 h-4"></i> Add customer / lead</summary>
+  <form method="post" action="/customers" class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+    <div><label class="label">Name</label><input class="input" name="name" required></div>
+    <div><label class="label">Email</label><input class="input" name="email" type="email"></div>
+    <div><label class="label">Phone</label><input class="input" name="phone"></div>
+    <div><label class="label">Source</label><select class="input" name="source"><option>manual</option><option>referral</option><option>portal</option><option>open_house</option></select></div>
+    <div><label class="label">Min price</label><input class="input" name="min_price" type="number"></div>
+    <div><label class="label">Max price</label><input class="input" name="max_price" type="number"></div>
+    <div><label class="label">Min beds</label><input class="input" name="min_bedrooms" type="number"></div>
+    <div><label class="label">Preferred city</label><input class="input" name="preferred_city"></div>
+    <div><label class="label">Preferred type</label><select class="input" name="preferred_type"><option value="">any</option><option>house</option><option>condo</option><option>townhouse</option></select></div>
+    <div class="md:col-span-3"><label class="label">Interests (free text)</label><input class="input" name="interests" placeholder="downtown, walkable, pool..."></div>
+    <div class="md:col-span-4 flex gap-4 text-sm items-center">
+      <label class="flex items-center gap-1"><input type="checkbox" name="opt_in_email" checked> Email</label>
+      <label class="flex items-center gap-1"><input type="checkbox" name="opt_in_whatsapp"> WhatsApp</label>
+      <label class="flex items-center gap-1"><input type="checkbox" name="opt_in_voice"> Voice</label>
+      <button class="btn btn-primary ml-auto">Save customer</button>
+    </div>
+  </form>
+</details>
+
+<div class="card overflow-hidden">
+  <table class="data">
+    <thead><tr><th>Name</th><th>Budget</th><th>Preference</th><th>Status</th><th>Source</th><th>Channels</th></tr></thead>
+    <tbody>
+    {% for c in customers %}
+      <tr onclick="location='/customers/{{ c.id }}'" class="cursor-pointer">
+        <td class="font-medium">{{ c.name }}</td>
+        <td>{{ c.min_price|money if c.min_price else '' }}–{{ c.max_price|money if c.max_price else '' }}</td>
+        <td class="text-slate-500">{{ c.preferred_type or 'any' }} in {{ c.preferred_city or 'any' }}</td>
+        <td><span class="badge badge-blue">{{ c.status }}</span></td>
+        <td class="text-slate-500">{{ c.source or '—' }}</td>
+        <td class="text-xs">
+          {% if c.opt_in_email %}<span class="badge badge-gray">email</span>{% endif %}
+          {% if c.opt_in_whatsapp %}<span class="badge badge-gray">wa</span>{% endif %}
+          {% if c.opt_in_voice %}<span class="badge badge-gray">voice</span>{% endif %}
+        </td>
+      </tr>
+    {% else %}<tr><td colspan="6" class="text-slate-400">No customers yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

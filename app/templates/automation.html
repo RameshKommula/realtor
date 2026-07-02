@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Automation{% endblock %}
+{% block heading %}Automation Center{% endblock %}
+{% block content %}
+<div class="grid md:grid-cols-3 gap-4 mb-6">
+  <form method="post" action="/automation/followups" class="card p-5">
+    <h3 class="font-semibold flex items-center gap-2"><i data-lucide="repeat" class="w-4 h-4 text-brand-600"></i> Run follow-ups</h3>
+    <p class="text-sm text-slate-500 mt-1">Message customers not contacted in 2+ days.</p>
+    <button class="btn btn-primary mt-3">Run now</button>
+  </form>
+  <form method="post" action="/automation/syndicate-all" class="card p-5">
+    <h3 class="font-semibold flex items-center gap-2"><i data-lucide="upload-cloud" class="w-4 h-4 text-emerald-600"></i> Syndicate listings</h3>
+    <p class="text-sm text-slate-500 mt-1">Push active/draft listings to all enabled portals.</p>
+    <button class="btn btn-primary mt-3">Run now</button>
+  </form>
+  <a href="/workflows" class="card p-5 block">
+    <h3 class="font-semibold flex items-center gap-2"><i data-lucide="git-branch" class="w-4 h-4 text-purple-600"></i> Build workflows</h3>
+    <p class="text-sm text-slate-500 mt-1">Drag-and-drop automations with schedules.</p>
+    <span class="btn btn-ghost mt-3">Open builder</span>
+  </a>
+</div>
+
+<div class="card p-5">
+  <h2 class="font-semibold mb-3 flex items-center gap-2"><i data-lucide="line-chart" class="w-4 h-4"></i> Listing monitor</h2>
+  <table class="data">
+    <thead><tr><th>Property</th><th>Status</th><th>Total views</th><th>Total leads</th><th>Portals</th></tr></thead>
+    <tbody>
+    {% for m in monitor %}
+      <tr>
+        <td class="font-medium"><a href="/properties/{{ m.property.id }}" class="text-brand-700">{{ m.property.title }}</a></td>
+        <td><span class="badge badge-gray">{{ m.property.status }}</span></td>
+        <td>{{ m.total_views }}</td><td>{{ m.total_leads }}</td>
+        <td class="text-xs text-slate-500">{% for p in m.portals %}{{ p.portal }}({{ p.views }}) {% endfor %}</td>
+      </tr>
+    {% else %}<tr><td colspan="5" class="text-slate-400">No active listings to monitor.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

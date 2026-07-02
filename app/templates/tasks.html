@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Tasks{% endblock %}
+{% block heading %}Tasks & Work{% endblock %}
+{% block content %}
+<details class="card p-5 mb-6">
+  <summary class="font-semibold flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i> Assign work</summary>
+  <form method="post" action="/tasks" class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+    <div class="md:col-span-2"><label class="label">Title</label><input class="input" name="title" required></div>
+    <div><label class="label">Category</label><select class="input" name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></div>
+    <div><label class="label">Priority</label><select class="input" name="priority"><option>low</option><option selected>normal</option><option>high</option></select></div>
+    <div><label class="label">Assign to</label><input class="input" name="assigned_to" value="AI" placeholder="AI or name"></div>
+    <div><label class="label">Due</label><input class="input" name="due_date" type="date"></div>
+    <div><label class="label">Customer</label><select class="input" name="related_customer_id"><option value="">—</option>{% for c in customers %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+    <div class="md:col-span-4"><label class="label">Detail</label><input class="input" name="detail"></div>
+    <div class="md:col-span-4"><button class="btn btn-primary">Add task</button>
+      <span class="text-xs text-slate-400 ml-2">Tip: you can also assign work in plain language on the <a href="/assistant" class="text-brand-600">Assistant</a> page.</span></div>
+  </form>
+</details>
+
+<div class="grid md:grid-cols-3 gap-4">
+  {% for key, label, color in [('todo','To do','rose'),('in_progress','In progress','amber'),('done','Done','emerald')] %}
+  <div class="bg-slate-50 rounded-xl p-3">
+    <h3 class="font-semibold text-sm mb-3 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-{{ color }}-500"></span>{{ label }} <span class="text-slate-400">({{ cols[key]|length }})</span></h3>
+    <div class="space-y-2">
+    {% for t in cols[key] %}
+      <div class="card p-3">
+        <div class="flex items-start gap-2">
+          <span class="badge {{ 'badge-red' if t.priority=='high' else 'badge-gray' }}">{{ t.priority }}</span>
+          <span class="text-sm flex-1">{{ t.title }}</span>
+        </div>
+        {% if t.detail %}<p class="text-xs text-slate-500 mt-1">{{ t.detail }}</p>{% endif %}
+        <div class="flex items-center gap-2 mt-2 text-xs text-slate-400">
+          <span class="badge badge-gray">{{ t.category }}</span>
+          <span>{{ t.assigned_to }}</span>
+          {% if t.created_by != 'agent' %}<span class="badge badge-blue">{{ t.created_by }}</span>{% endif %}
+        </div>
+        <div class="flex gap-1 mt-2">
+          {% for s, lbl in [('todo','To do'),('in_progress','Doing'),('done','Done')] %}
+          {% if s != key %}<form method="post" action="/tasks/{{ t.id }}/status"><input type="hidden" name="status" value="{{ s }}"><button class="text-xs text-brand-600 hover:underline">→ {{ lbl }}</button></form>{% endif %}
+          {% endfor %}
+          <form method="post" action="/tasks/{{ t.id }}/delete" class="ml-auto"><button class="text-xs text-rose-500">✕</button></form>
+        </div>
+      </div>
+    {% else %}<p class="text-xs text-slate-400">Empty.</p>{% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
