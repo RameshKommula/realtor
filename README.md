@@ -31,6 +31,9 @@ uvicorn app.main:app --reload
 No API keys are required. With no keys, the AI features use smart deterministic
 templates; communications are simulated and fully logged with transcripts.
 
+📚 **Docs:** [Technical documentation](docs/DOCUMENTATION.md) ·
+[Installation & setup guide](docs/INSTALLATION.md) · [Security posture](SECURITY.md)
+
 ---
 
 ## What it does
